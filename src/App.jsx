@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, Fragment } from 'react';
-import CuteReviewDashboard from './CuteReviewDashboard.jsx';
 import LeadsInbox from './LeadsInbox.jsx';
 import Scorecard from './Scorecard.jsx';
 
@@ -1011,15 +1010,6 @@ export default function App() {
 
   if (!token) return <Login onLogin={handleLogin} />;
 
-  if (user?.role === 'client' && user?.review_only_dashboard) {
-    return (
-      <CuteReviewDashboard
-        token={token}
-        businessName={user?.business_name}
-        onLogout={handleLogout}
-      />
-    );
-  }
 
   return <Dashboard token={token} user={user} onLogout={handleLogout} />;
 }

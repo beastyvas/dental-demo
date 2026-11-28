@@ -110,7 +110,7 @@ Use a second phone (not the owner's cell) for every test call.
   - Note: existing agents only get the new greeting after `npm run vapi:sync demo <url>`. Run it if you hear the old greeting.
 - [ ] Book something on the demo agent. It shows in the dashboard.
 - [ ] Maintenance America (if still connected): a booking reaches Google Calendar.
-- [ ] Review funnel (Aveda or any review-enabled client): sending a request still delivers a text.
+- [ ] Review funnel (any review-enabled client): sending a request still delivers a text.
 
 ---
 
