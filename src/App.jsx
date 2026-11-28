@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, Fragment } from 'react';
-import CuteReviewDashboard from './CuteReviewDashboard.jsx';
+import LeadsInbox from './LeadsInbox.jsx';
+import Scorecard from './Scorecard.jsx';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -787,6 +788,8 @@ function ClientLeadsView({ token, clientId, onBack, isAdmin, client, onClientUpd
         ? <AdminReviewFunnelPanel token={token} clientId={clientId} client={client} onClientUpdate={onClientUpdate} />
         : client?.review_funnel_enabled && <ReviewFunnelSection token={token} />}
 
+      <Scorecard token={token} clientId={clientId} />
+      <LeadsInbox token={token} clientId={clientId} />
       <CallsSection token={token} clientId={clientId} />
 
       <StatsBar stats={stats} />
@@ -1007,15 +1010,6 @@ export default function App() {
 
   if (!token) return <Login onLogin={handleLogin} />;
 
-  if (user?.role === 'client' && user?.review_only_dashboard) {
-    return (
-      <CuteReviewDashboard
-        token={token}
-        businessName={user?.business_name}
-        onLogout={handleLogout}
-      />
-    );
-  }
 
   return <Dashboard token={token} user={user} onLogout={handleLogout} />;
 }
