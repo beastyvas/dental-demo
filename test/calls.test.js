@@ -71,6 +71,6 @@ test('tool names are pulled from artifact messages', () => {
   assert.deepEqual([...names], ['bookAppointment']);
 });
 
-test('guarantee counter counts the right outcomes', () => {
+test('leads-captured counter counts the right outcomes', () => {
   assert.deepEqual([...LEAD_OUTCOMES].sort(), ['booked', 'emergency', 'lead', 'transferred']);
 });

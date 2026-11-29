@@ -35,5 +35,5 @@ Changing anything later (hours, fee, transfer number, prompt tweaks): edit the J
 - A text summary after every real call
 - Missed-call text-back when a caller hangs up early or a call drops
 - STOP handling, replies forwarded to the owner
-- Dashboard: call log with recordings/transcripts, leads captured (the guarantee number),
+- Dashboard: call log with recordings/transcripts, leads captured (shown on the monthly scorecard),
   minutes used vs plan, and an on/off switch that forwards straight to the owner
