@@ -41,10 +41,10 @@ export default function Scorecard({ token, clientId }) {
           <button className={`btn-filter ${sc.month === prevMonth(thisMonth) ? 'active' : ''}`} onClick={() => setMonth(prevMonth(thisMonth))}>Last month</button>
         </div>
       </div>
-      <div className="stats-row">
+      <div className="stats-row stats-row-4">
         <div className="stat-card accent">
           <div className="label">Calls answered</div>
-          <div className="value">{sc.callsAnswered}{sc.afterHours ? <span className="value-sub"> · {sc.afterHours} after hours</span> : null}</div>
+          <div className="value">{sc.callsAnswered}{sc.afterHours ? <span className="value-note">{sc.afterHours} after hours</span> : null}</div>
         </div>
         <div className="stat-card success">
           <div className="label">Jobs booked</div>
@@ -52,11 +52,11 @@ export default function Scorecard({ token, clientId }) {
         </div>
         <div className="stat-card">
           <div className="label">Lead response</div>
-          <div className="value">{secs(sc.medianResponseSeconds)}{sc.outsideLeads ? <span className="value-sub"> · {sc.answeredUnder5min}/{sc.outsideLeads} in 5 min</span> : null}</div>
+          <div className="value">{secs(sc.medianResponseSeconds)}{sc.outsideLeads ? <span className="value-note">{sc.answeredUnder5min}/{sc.outsideLeads} in 5 min</span> : null}</div>
         </div>
         <div className="stat-card">
           <div className="label">Est. value</div>
-          <div className="value">{money(sc.estimatedValue)}<span className="value-sub"> at {money(sc.avgJobValue)}/job</span></div>
+          <div className="value">{money(sc.estimatedValue)}<span className="value-note">at {money(sc.avgJobValue)}/job</span></div>
         </div>
       </div>
       <p className="scorecard-detail">
