@@ -14,6 +14,7 @@
   "rewrites": [
     { "source": "/s/:slug",              "destination": "/api/site?slug=:slug" },
     { "source": "/s/:slug/:area",        "destination": "/api/site?slug=:slug&area=:area" },
+    { "source": "/api/call-alert",       "destination": "/api/vapi/events" },
     { "source": "/api/emergency",        "destination": "/api/tools/emergency" },
     { "source": "/api/office-status",    "destination": "/api/tools/office-status" },
     { "source": "/api/waitlist",         "destination": "/api/tools/waitlist" },
