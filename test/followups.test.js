@@ -203,3 +203,19 @@ test('the AI booking tool saves the real start time and schedules reminders', as
   assert.equal(lead.appointment_at, '2099-03-03T22:00:00.000Z');
   assert.equal(db.tables.followups.filter((f) => f.kind === 'reminder').length, 2);
 });
+
+test('the AI booking tool refuses a date in the past and says what today is', async () => {
+  const r = res();
+  await tools({
+    method: 'POST', query: { tool: 'calendar-book' }, headers: { 'x-vapi-secret': 'shh' },
+    body: { message: { call: { id: 'call_8', assistantId: 'asst_1' }, toolCalls: [{ id: 'tc2', function: { arguments: {
+      customer_name: 'Jane Doe', phone: '702-555-3333', service: 'Walkway estimate',
+      appointment_date: '2020-01-01', appointment_time: '3:00 PM',
+    } } }] } },
+  }, r);
+  assert.equal(r.statusCode, 200);
+  const out = JSON.parse(r.body.results[0].result);
+  assert.equal(out.booked, false);
+  assert.match(out.message, /Today is/);
+  assert.equal(db.tables.waitlist?.length ?? 0, 0);
+});
