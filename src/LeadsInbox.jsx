@@ -19,6 +19,11 @@ const STATUS = {
   lost: { label: 'Lost', cls: 'badge-muted' },
 };
 
+const prettyPhone = (p) => {
+  const d = String(p).replace(/\D/g, '').slice(-10);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
+};
+
 const when = (iso) => (iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
 
 function responseTime(l) {
@@ -122,7 +127,7 @@ export default function LeadsInbox({ token, clientId }) {
         <div className="empty-state">No leads yet. Calls, website forms and Angi/Thumbtack emails all land here.</div>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="stack-table leads-table">
             <thead>
               <tr><th>When</th><th>Who</th><th>From</th><th>Status</th><th>Answered in</th></tr>
             </thead>
@@ -133,17 +138,17 @@ export default function LeadsInbox({ token, clientId }) {
                 return (
                   <Fragment key={l.id}>
                     <tr className="call-row" onClick={() => { setOpen(isOpen ? null : l.id); setApptAt(toLocalInput(l.appointment_at)); }}>
-                      <td>{when(l.received_at)}</td>
-                      <td>
+                      <td className="c-when">{when(l.received_at)}</td>
+                      <td className="c-who">
                         <div>{l.name || 'Unknown'}</div>
-                        {l.phone && <a href={`tel:${l.phone}`} onClick={(e) => e.stopPropagation()} className="muted-link">{l.phone}</a>}
+                        {l.phone && <a href={`tel:${l.phone}`} onClick={(e) => e.stopPropagation()} className="muted-link">{prettyPhone(l.phone)}</a>}
                       </td>
-                      <td>{SOURCE[l.source] ?? l.source}</td>
-                      <td>
+                      <td className="c-src">{SOURCE[l.source] ?? l.source}</td>
+                      <td className="c-status">
                         <span className={`badge ${s.cls}`}>{s.label}</span>
                         {l.appointment_at && <span className="tag-after-hours">{when(l.appointment_at)}</span>}
                       </td>
-                      <td>{responseTime(l) ?? '—'}</td>
+                      <td className="c-resp">{responseTime(l) ?? '—'}</td>
                     </tr>
                     {isOpen && (
                       <tr className="call-detail">

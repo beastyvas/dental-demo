@@ -206,7 +206,7 @@ function DetailDrawer({ entry, onClose, onScheduled, onDelete, updating }) {
 
           {entry.notes && (
             <div className="detail-section">
-              <div className="detail-label">Patient Notes</div>
+              <div className="detail-label">Notes</div>
               <div className="detail-value detail-notes">{entry.notes}</div>
             </div>
           )}
@@ -263,11 +263,11 @@ function WaitlistTable({ entries, onScheduled, onDelete, updating, isAdmin }) {
   return (
     <>
       <div className="table-wrap">
-        <table>
+        <table className="waitlist-table">
           <thead>
             <tr>
               {isAdmin && <th>Office</th>}
-              <th>Patient</th>
+              <th>Customer</th>
               <th>Phone</th>
               <th>Service</th>
               <th>Preference</th>
@@ -478,18 +478,18 @@ function ReviewFunnelLog({ entries }) {
     return <p className="review-log-empty">No review requests sent yet.</p>;
   }
   return (
-    <table className="review-log-table">
+    <table className="review-log-table stack-table">
       <thead>
         <tr><th>Name</th><th>Phone</th><th>Sent</th><th>Clicked</th><th>Rating</th></tr>
       </thead>
       <tbody>
         {entries.slice(0, 8).map(e => (
           <tr key={e.id}>
-            <td>{e.patient_name}</td>
-            <td>{e.patient_phone}</td>
-            <td>{fmtDate(e.sent_at)}</td>
-            <td>{e.clicked ? '✓' : '—'}</td>
-            <td>{e.rating ? `${e.rating}★` : '—'}</td>
+            <td className="c-who">{e.patient_name}</td>
+            <td className="c-phone">{fmtPhone(e.patient_phone) || e.patient_phone}</td>
+            <td className="c-when">{fmtDate(e.sent_at)}</td>
+            <td className="c-clicked">{e.clicked ? '✓' : '—'}</td>
+            <td className="c-status">{e.rating ? `${e.rating}★` : e.clicked ? 'Opened' : 'Sent'}</td>
           </tr>
         ))}
       </tbody>
@@ -548,10 +548,10 @@ function ReviewFunnelSection({ token }) {
     <div className="review-funnel-card">
       <div className="review-funnel-title">⭐ Review Funnel</div>
       <p className="review-funnel-blurb">
-        Text a quick review request after a visit — 5★ goes straight to Google, anything less comes to you privately.
+        Text a quick review request after a job — 5★ goes straight to Google, anything less comes to you privately.
       </p>
       <form className="review-funnel-form" onSubmit={handleSend}>
-        <input placeholder="Patient name" value={name} onChange={e => setName(e.target.value)} required />
+        <input placeholder="Customer name" value={name} onChange={e => setName(e.target.value)} required />
         <input placeholder="Phone number" value={phone} onChange={e => setPhone(e.target.value)} required />
         <button className="btn-primary" disabled={sending}>{sending ? 'Sending…' : 'Send Review Request'}</button>
       </form>
@@ -868,7 +868,7 @@ function CallsSection({ token, clientId }) {
       </div>
 
       {stats && (
-        <div className="stats-row">
+        <div className="stats-row stats-row-4">
           <div className="stat-card accent">
             <div className="label">Calls Answered</div>
             <div className="value">{stats.answered}</div>
@@ -896,7 +896,7 @@ function CallsSection({ token, clientId }) {
         <div className="empty-state">No calls yet this month. They'll show up here a minute after each call ends.</div>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="stack-table calls-table">
             <thead>
               <tr><th>When</th><th>Caller</th><th>Result</th><th>What they needed</th><th>Length</th></tr>
             </thead>
@@ -907,17 +907,17 @@ function CallsSection({ token, clientId }) {
                 return (
                   <Fragment key={c.id}>
                     <tr className="call-row" onClick={() => setOpen(isOpen ? null : c.id)}>
-                      <td>
+                      <td className="c-when">
                         {c.started_at ? new Date(c.started_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'}
                         {c.after_hours && <span className="tag-after-hours">after hours</span>}
                       </td>
-                      <td>
+                      <td className="c-who">
                         <div>{c.caller_name || 'Unknown caller'}</div>
-                        {c.caller_phone && <a href={`tel:${c.caller_phone}`} onClick={e => e.stopPropagation()} className="muted-link">{c.caller_phone}</a>}
+                        {c.caller_phone && <a href={`tel:${c.caller_phone}`} onClick={e => e.stopPropagation()} className="muted-link">{fmtPhone(c.caller_phone) || c.caller_phone}</a>}
                       </td>
-                      <td><span className={`badge ${badge.cls}`}>{badge.label}</span>{c.text_back_sent && <span className="tag-after-hours">texted back</span>}</td>
-                      <td>{c.need || '—'}</td>
-                      <td>{fmtDuration(c.duration_seconds)}</td>
+                      <td className="c-status"><span className={`badge ${badge.cls}`}>{badge.label}</span>{c.text_back_sent && <span className="tag-after-hours">texted back</span>}</td>
+                      <td className="c-need">{c.need || '—'}</td>
+                      <td className="c-len">{fmtDuration(c.duration_seconds)}</td>
                     </tr>
                     {isOpen && (
                       <tr className="call-detail">

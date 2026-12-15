@@ -710,21 +710,71 @@ td { padding: 12px 16px; vertical-align: middle; }
   .topbar-left h1 { font-size: 14px; }
   .topbar-left span { display: none; }
 
-  /* Horizontal scroll on the table so nothing gets cut off */
+  /* Waitlist table keeps a horizontal scroll inside its own box */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { min-width: 600px; }
+  .waitlist-table { min-width: 600px; }
 
   /* Hide Preference + Added columns — not critical on mobile */
-  thead th:nth-child(4),
-  thead th:nth-child(5),
-  td:nth-child(4),
-  td:nth-child(5) { display: none; }
+  .waitlist-table th:nth-child(4),
+  .waitlist-table th:nth-child(5),
+  .waitlist-table td:nth-child(4),
+  .waitlist-table td:nth-child(5) { display: none; }
 
   /* Force exactly 3 even columns so a card never wraps alone onto its own row */
   .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .stat-card { padding: 10px 8px; min-width: 0; }
+  .stats-row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-card { padding: 10px 12px; min-width: 0; }
   .stat-card .label { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stat-card .value { font-size: 20px; }
+
+  .calls-header { flex-wrap: wrap; gap: 8px; }
+  .review-funnel-card { padding: 14px; }
+  .review-funnel-form input { min-width: 0; flex-basis: 100%; }
+  .review-funnel-form .btn-primary { width: 100%; }
+
+  /* Tables become one card per row on phones */
+  .stack-table, .stack-table tbody { display: block; width: 100%; }
+  .stack-table thead { display: none; }
+  .stack-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px; row-gap: 3px;
+    padding: 12px 14px;
+  }
+  .stack-table td { display: block; padding: 0; border: none; min-width: 0; }
+  .stack-table .c-who    { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .stack-table .c-status { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
+  .stack-table .c-when, .stack-table .c-src, .stack-table .c-resp,
+  .stack-table .c-len, .stack-table .c-phone { color: var(--text-muted); font-size: 12px; }
+  .stack-table .c-who .muted-link { font-weight: 400; }
+  .stack-table .tag-after-hours { margin-left: 6px; }
+  .stack-table .c-status .tag-after-hours { display: table; margin-left: auto; }
+
+  /* Leads: name+status / when · source · answered */
+  .leads-table .c-when { grid-column: 1; grid-row: 2; }
+  .leads-table .c-src  { grid-column: 1; grid-row: 3; }
+  .leads-table .c-resp { grid-column: 2; grid-row: 2; text-align: right; }
+  .leads-table .c-resp::before { content: 'Answered in '; }
+
+  /* Calls: caller+result / what they needed / when · length */
+  .calls-table .c-need { grid-column: 1 / -1; grid-row: 2; font-size: 13px; }
+  .calls-table .c-when { grid-column: 1; grid-row: 3; }
+  .calls-table .c-len  { grid-column: 2; grid-row: 3; text-align: right; }
+
+  /* Review log: name+rating / phone · sent */
+  .review-log-table tr { padding: 10px 2px; border-bottom: 1px solid var(--border); }
+  .review-log-table tr:last-child { border-bottom: none; }
+  .review-log-table .c-phone { grid-column: 1; grid-row: 2; }
+  .review-log-table .c-when  { grid-column: 2; grid-row: 2; text-align: right; }
+  .review-log-table .c-clicked { display: none; }
+  .review-log-table td { border: none; }
+
+  /* Expanded detail rows span the full card */
+  .stack-table tr.call-detail { display: block; }
+  .stack-table tr.call-detail td { padding: 0; }
+  .lead-actions .btn-secondary { flex: 1 1 auto; }
+  .lead-booking { flex-wrap: wrap; width: 100%; }
+  .lead-booking input { flex: 1; min-width: 0; }
 
   /* Stack toolbar on small screens */
   .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -974,6 +1024,8 @@ td { padding: 12px 16px; vertical-align: middle; }
 .calls-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .calls-header h2 { font-size: 16px; font-weight: 600; }
 .stat-card .value-sub { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.stat-card .value-note { font-size: 14px; font-weight: 500; color: var(--text-muted); margin-left: 6px; }
+.stat-card .value-note::before { content: '· '; }
 .badge-booked { background: var(--routine-dim); color: var(--routine); }
 .badge-lead   { background: var(--accent-dim);  color: var(--accent); }
 .badge-muted  { background: var(--surface-2);   color: var(--text-muted); }
@@ -1004,3 +1056,8 @@ td { padding: 12px 16px; vertical-align: middle; }
 .lead-booking input { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit; }
 .scorecard-months { display: flex; gap: 6px; }
 .scorecard-detail { color: var(--text-muted); font-size: 14px; margin-top: -8px; }
+
+@media (max-width: 768px) {
+  .stat-card .value-note { display: block; margin-left: 0; font-size: 11px; margin-top: 2px; }
+  .stat-card .value-note::before { content: none; }
+}
