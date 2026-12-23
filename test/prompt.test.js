@@ -59,4 +59,5 @@ test('dental: reads phone numbers in groups, confirms before alerting, works sil
   assert.match(p, /Work silently/);
   assert.doesNotMatch(p, /checkOfficeHours/);
   assert.match(p, /holiday schedule/);
+  assert.match(p, /from the time under TODAY/);
 });
