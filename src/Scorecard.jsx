@@ -16,6 +16,7 @@ export default function Scorecard({ token, clientId }) {
   const [thisMonth, setThisMonth] = useState(null);
   const [sc, setSc] = useState(null);
   const [hidden, setHidden] = useState(false);
+  const [dental, setDental] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams({ ...(clientId ? { adminClientId: clientId } : {}), ...(month ? { month } : {}) });
@@ -24,6 +25,7 @@ export default function Scorecard({ token, clientId }) {
       .then((d) => {
         if (d.setupNeeded || !d.scorecard) { setHidden(true); return; }
         setSc(d.scorecard);
+        setDental(d.trade === 'dental');
         setThisMonth(d.thisMonth);
         if (!month) setMonth(d.scorecard.month);
       });
@@ -47,21 +49,21 @@ export default function Scorecard({ token, clientId }) {
           <div className="value">{sc.callsAnswered}{sc.afterHours ? <span className="value-note">{sc.afterHours} after hours</span> : null}</div>
         </div>
         <div className="stat-card success">
-          <div className="label">Jobs booked</div>
+          <div className="label">{dental ? 'Appointments booked' : 'Jobs booked'}</div>
           <div className="value">{sc.booked}</div>
         </div>
         <div className="stat-card">
           <div className="label">Lead response</div>
           <div className="value">{secs(sc.medianResponseSeconds)}{sc.outsideLeads ? <span className="value-note">{sc.answeredUnder5min}/{sc.outsideLeads} in 5 min</span> : null}</div>
         </div>
-        <div className="stat-card">
+        {sc.avgJobValue > 0 && <div className="stat-card">
           <div className="label">Est. value</div>
-          <div className="value">{money(sc.estimatedValue)}<span className="value-note">at {money(sc.avgJobValue)}/job</span></div>
-        </div>
+          <div className="value">{money(sc.estimatedValue)}<span className="value-note">at {money(sc.avgJobValue)}/{dental ? 'visit' : 'job'}</span></div>
+        </div>}
       </div>
       <p className="scorecard-detail">
         {sc.leads} leads{sources.length ? ` — ${sources.map(([k, v]) => `${SOURCE[k] ?? k} ${v}`).join(', ')}` : ''}.
-        {sc.estimateLeadsFollowedUp ? ` ${sc.estimateLeadsFollowedUp} estimates followed up, ${sc.estimateReplies} replied.` : ''}
+        {sc.estimateLeadsFollowedUp ? ` ${sc.estimateLeadsFollowedUp} ${dental ? 'treatment plans' : 'estimates'} followed up, ${sc.estimateReplies} replied.` : ''}
         {sc.reviewRequests ? ` ${sc.reviewRequests} review requests${sc.avgRating ? `, avg ${sc.avgRating}★` : ''}.` : ''}
       </p>
     </section>

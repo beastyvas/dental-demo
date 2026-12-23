@@ -5,8 +5,8 @@ import { renderPrompt, renderFirstMessage, TRADES } from '../lib/prompt.js';
 
 const base = JSON.parse(readFileSync(new URL('../clients/example.json', import.meta.url)));
 
-test('ships the four launch trades', () => {
-  assert.deepEqual([...TRADES].sort(), ['emergency-trade', 'hvac', 'remodel', 'roofing']);
+test('ships the launch trades plus dental', () => {
+  assert.deepEqual([...TRADES].sort(), ['dental', 'emergency-trade', 'hvac', 'remodel', 'roofing']);
 });
 
 for (const trade of ['hvac', 'roofing', 'remodel', 'emergency-trade']) {
@@ -36,4 +36,18 @@ test('no transfer number → no transferCall instructions', () => {
 test('service fee flows into pricing answers', () => {
   assert.match(renderPrompt(base), /\$89, waived/);
   assert.doesNotMatch(renderPrompt({ ...base, service_fee: null }), /\$89/);
+});
+
+const dentist = { ...base, trade: 'dental', business_name: 'Test Dental', owner_name: 'Dr. Test', main_phone: '702-555-0100', transfer_phone: null };
+
+test('dental: takes requests, never books, sends medical emergencies to 911 first', () => {
+  const p = renderPrompt(dentist);
+  assert.doesNotMatch(p, /\{\{\w+\}\}/, 'unfilled placeholder');
+  assert.match(p, /\{\{"now" \| date/, 'keeps the live date for Vapi to fill');
+  assert.match(p, /never claim to be human/);
+  assert.match(p, /cannot book/);
+  assert.match(p, /call 911/);
+  assert.doesNotMatch(p, /bookAppointment|checkAvailability/);
+  assert.doesNotMatch(p, /on a job|crew|service address/i);
+  assert.ok(p.indexOf('911') < p.indexOf('APPOINTMENT REQUESTS'));
 });

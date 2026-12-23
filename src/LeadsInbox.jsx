@@ -19,6 +19,11 @@ const STATUS = {
   lost: { label: 'Lost', cls: 'badge-muted' },
 };
 
+const DENTAL_STATUS = {
+  estimate_sent: { label: 'Treatment plan sent', cls: 'badge-routine' },
+  job_done: { label: 'Visit done', cls: 'badge-booked' },
+};
+
 const prettyPhone = (p) => {
   const d = String(p).replace(/\D/g, '').slice(-10);
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
@@ -49,6 +54,7 @@ export default function LeadsInbox({ token, clientId }) {
   const [notice, setNotice] = useState(null);
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [apptAt, setApptAt] = useState('');
+  const [dental, setDental] = useState(false);
 
   const url = clientId ? `/api/dashboard/leads?adminClientId=${clientId}` : '/api/dashboard/leads';
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -60,6 +66,7 @@ export default function LeadsInbox({ token, clientId }) {
       const data = r.ok ? await r.json() : { leads: [] };
       setLeads(data.leads ?? []);
       setStats(data.stats ?? null);
+      setDental(data.trade === 'dental');
       setSetupNeeded(!!data.setupNeeded);
     } finally {
       setLoading(false);
@@ -133,7 +140,7 @@ export default function LeadsInbox({ token, clientId }) {
             </thead>
             <tbody>
               {leads.map((l) => {
-                const s = STATUS[l.status] ?? { label: l.status, cls: 'badge-muted' };
+                const s = (dental && DENTAL_STATUS[l.status]) || STATUS[l.status] || { label: l.status, cls: 'badge-muted' };
                 const isOpen = open === l.id;
                 return (
                   <Fragment key={l.id}>
@@ -157,7 +164,7 @@ export default function LeadsInbox({ token, clientId }) {
                           {l.email && <p><strong>Email:</strong> <a href={`mailto:${l.email}`} className="muted-link">{l.email}</a></p>}
                           <div className="lead-actions">
                             <button className="btn-secondary" disabled={busy === l.id} onClick={() => move(l, 'estimate_sent')}
-                              title="Starts 5 follow-up texts over 3 weeks; stops when they reply">📄 Estimate sent</button>
+                              title="Starts 5 follow-up texts over 3 weeks; stops when they reply">📄 {dental ? 'Treatment plan sent' : 'Estimate sent'}</button>
                             <span className="lead-booking">
                               <input type="datetime-local" value={apptAt} onChange={(e) => setApptAt(e.target.value)} />
                               <button className="btn-secondary" disabled={busy === l.id || !apptAt}
@@ -165,7 +172,7 @@ export default function LeadsInbox({ token, clientId }) {
                                 title="Texts them a reminder the day before and 2 hours before">📅 Booked</button>
                             </span>
                             <button className="btn-secondary" disabled={busy === l.id} onClick={() => move(l, 'job_done')}
-                              title="Texts them a review request within the hour">⭐ Job done</button>
+                              title="Texts them a review request within the hour">⭐ {dental ? 'Visit done' : 'Job done'}</button>
                             <button className="btn-secondary" disabled={busy === l.id} onClick={() => move(l, 'won')}>✓ Won</button>
                             <button className="btn-secondary" disabled={busy === l.id} onClick={() => move(l, 'lost')}>✕ Lost</button>
                           </div>

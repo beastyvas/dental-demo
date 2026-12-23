@@ -191,3 +191,24 @@ test('admin text-owner works before provisioning (owner cell from config)', asyn
   await admin(adminReq('text-owner', { client_id: 'c_new', body: '' }), r);
   assert.equal(r.statusCode, 400);
 });
+
+test('dental on a Vapi-hosted number: no Twilio, request-only tools, its own keyterms', async () => {
+  const { assistantBody } = await import('../lib/provision.js');
+  db.tables.clients[0].config = {
+    trade: 'dental', agent_name: 'Jessica', owner_name: 'Dr. Test', owner_phone: '702-555-0101',
+    vapi_phone_number_id: 'pn_hosted', vapi_number: '702-555-0188',
+  };
+  const cfg = configFromClient(db.tables.clients[0]);
+  assert.deepEqual(validateConfig(cfg, { buyNumber: false }), []);
+  const { client, number } = await provisionClient(cfg, { buyNumber: true, baseUrl: 'https://rx.example' });
+  assert.equal(calls.some((c) => c.includes('twilio')), false);
+  assert.ok(calls.includes('PATCH api.vapi.ai/phone-number/pn_hosted'));
+  assert.equal(client.twilio_number, null);
+  assert.equal(client.vapi_phone_number_id, 'pn_hosted');
+  assert.equal(number, '+17025550188');
+
+  const body = assistantBody(cfg, { model: {}, transcriber: { provider: 'deepgram', keyterm: ['Copper Ridge'] } }, { baseUrl: 'https://rx.example', secret: 's' });
+  assert.deepEqual(body.model.tools.map((t) => t.function.name).sort(), ['addToWaitlist', 'checkOfficeHours', 'sendEmergencyAlert']);
+  assert.ok(!body.transcriber.keyterm.includes('Copper Ridge'));
+  assert.ok(body.transcriber.keyterm.includes('Dr. Test'));
+});

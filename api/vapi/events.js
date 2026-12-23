@@ -124,7 +124,7 @@ export async function handleEndOfCall(msg) {
   const ownerPhone = client?.owner_phone ?? client?.doctor_phone;
   if (client && ownerPhone && shouldNotifyOwner({ outcome, durationSeconds: duration })) {
     const sent = await safely('owner summary', () => sendSMS(ownerPhone, ownerSummaryText({
-      businessName: client.business_name, outcome, callerName, callerPhone,
+      businessName: client.business_name, trade: client.trade, outcome, callerName, callerPhone,
       need: structured.need, summary: msg.analysis?.summary, afterHours,
       textedBack: result.textedBack, dashboardUrl: dashboardUrl(),
     }), { client, kind: 'owner_summary', callId: callRowId, skipOptOutCheck: true }));
