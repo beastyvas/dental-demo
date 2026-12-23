@@ -51,3 +51,12 @@ test('dental: takes requests, never books, sends medical emergencies to 911 firs
   assert.doesNotMatch(p, /on a job|crew|service address/i);
   assert.ok(p.indexOf('911') < p.indexOf('APPOINTMENT REQUESTS'));
 });
+
+test('dental: reads phone numbers in groups, confirms before alerting, works silently', () => {
+  const p = renderPrompt(dentist);
+  assert.match(p, /seven zero two, five five five, zero one four three/);
+  assert.match(p, /wait for them to say it's right/);
+  assert.match(p, /Work silently/);
+  assert.doesNotMatch(p, /checkOfficeHours/);
+  assert.match(p, /holiday schedule/);
+});

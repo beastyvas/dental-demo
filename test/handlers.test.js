@@ -172,3 +172,18 @@ test('a normal reply is forwarded to the owner', async () => {
   assert.match(sent[0].body, /Can you come Thursday\?/);
   assert.equal(db.tables.messages.filter((m) => m.direction === 'inbound').length, 1);
 });
+
+test('request confirmation text: off by default, sent when switched on', async () => {
+  const lead = { id: 'w1', vapi_call_id: 'call_1', notes: 'New patient', patient_name: 'Jane Doe' };
+  db.tables.waitlist.push(lead);
+  await vapiEvents(report(), res());
+  assert.equal(sent.some((m) => m.to === '+17025551234'), false);
+
+  sent.length = 0;
+  db = createFakeDb({ clients: [{ ...CLIENT, automation: { request_text: true } }], waitlist: [lead], calls: [], messages: [], opt_outs: [] });
+  const r = res();
+  await vapiEvents(report(), r);
+  assert.equal(r.body.callerConfirmed, true);
+  const text = sent.find((m) => m.to === '+17025551234');
+  assert.match(text.body, /We got your request.*not booked until you hear from us/);
+});

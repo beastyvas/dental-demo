@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifyCall, shouldTextBack, shouldNotifyOwner, ownerSummaryText, textBackText,
+  classifyCall, shouldTextBack, shouldNotifyOwner, ownerSummaryText, textBackText, shouldConfirmRequest,
   toolNamesFromArtifact, isErrorEnd, LEAD_OUTCOMES,
 } from '../lib/calls.js';
 
@@ -73,4 +73,19 @@ test('tool names are pulled from artifact messages', () => {
 
 test('leads-captured counter counts the right outcomes', () => {
   assert.deepEqual([...LEAD_OUTCOMES].sort(), ['booked', 'emergency', 'lead', 'transferred']);
+});
+
+test('request confirmation goes only to callers with a saved request, from a number that can text', () => {
+  const ok = { enabled: true, outcome: 'lead', leads: [{ id: 1 }], callerPhone: '+17025551234', canReply: true };
+  assert.equal(shouldConfirmRequest(ok), true);
+  assert.equal(shouldConfirmRequest({ ...ok, outcome: 'emergency' }), true);
+  for (const off of [{ enabled: false }, { canReply: false }, { leads: [] }, { callerPhone: null }, { outcome: 'hangup' }]) {
+    assert.equal(shouldConfirmRequest({ ...ok, ...off }), false);
+  }
+});
+
+test('text-back from a shared number asks for a call, not a reply', () => {
+  const t = textBackText({ businessName: 'Test Dental', callbackNumber: '+17255550188', canReply: false });
+  assert.match(t, /call us back/);
+  assert.doesNotMatch(t, /reply/i);
 });

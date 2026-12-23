@@ -208,7 +208,9 @@ test('dental on a Vapi-hosted number: no Twilio, request-only tools, its own key
   assert.equal(number, '+17025550188');
 
   const body = assistantBody(cfg, { model: {}, transcriber: { provider: 'deepgram', keyterm: ['Copper Ridge'] } }, { baseUrl: 'https://rx.example', secret: 's' });
-  assert.deepEqual(body.model.tools.map((t) => t.function.name).sort(), ['addToWaitlist', 'checkOfficeHours', 'sendEmergencyAlert']);
+  assert.deepEqual(body.model.tools.map((t) => t.function.name).sort(), ['addToWaitlist', 'sendEmergencyAlert']);
+  for (const t of body.model.tools) assert.deepEqual(t.messages, [{ type: 'request-start', content: '' }], 'no "just a sec" filler');
+  assert.match(body.model.tools.find((t) => t.function.name === 'sendEmergencyAlert').function.description, /after .* confirmed their phone number/);
   assert.ok(!body.transcriber.keyterm.includes('Copper Ridge'));
   assert.ok(body.transcriber.keyterm.includes('Dr. Test'));
 });

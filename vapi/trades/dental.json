@@ -1,8 +1,12 @@
 {
   "trade_label": "dental practice",
   "template": "dental",
+  "silent_tools": true,
+  "tool_descriptions": {
+    "addToWaitlist": "Saves the caller's request or message for the front desk to call back. Call it once, after the caller has confirmed their phone number and you have everything your instructions ask for.",
+    "sendEmergencyAlert": "Texts the office right away about an urgent dental call. Call it once, after you have the caller's name and they have confirmed their phone number. If you have told them to call 911, don't hold them on the line to confirm anything."
+  },
   "tools": [
-    "office-status-tool",
     "waitlist-tool",
     "emergency-tool"
   ],

@@ -15,13 +15,14 @@
 import { supabase }            from '../../lib/supabase.js';
 import { verifyVapiRequest }   from '../../lib/vapi.js';
 import { getClientByAgentId }  from '../../lib/clients.js';
-import { sendSMS, isOptedOut } from '../../lib/sms.js';
+import { sendSMS, isOptedOut, canUseTwilio } from '../../lib/sms.js';
 import { toE164 }              from '../../lib/phone.js';
 import { isOpenAt }            from '../../lib/businessHours.js';
 import { createLead }          from '../../lib/leads.js';
+import { automationFor, render, templateVars } from '../../lib/automation.js';
 import {
   LEAD_OUTCOMES,
-  classifyCall, toolNamesFromArtifact, shouldTextBack, shouldNotifyOwner,
+  classifyCall, toolNamesFromArtifact, shouldTextBack, shouldConfirmRequest, shouldNotifyOwner,
   ownerSummaryText, textBackText,
 } from '../../lib/calls.js';
 
@@ -114,9 +115,26 @@ export async function handleEndOfCall(msg) {
     const recent   = await safely('recent check', () => textedRecently(client.id, callerPhone));
     if (shouldTextBack({ outcome, callerPhone, optedOut: Boolean(optedOut), textedRecently: Boolean(recent) })) {
       const sent = await safely('text-back', () => sendSMS(callerPhone,
-        textBackText({ businessName: client.business_name, callbackNumber: client.twilio_number }),
+        textBackText({
+          businessName: client.business_name,
+          callbackNumber: client.twilio_number ?? client.config?.vapi_number,
+          canReply: canUseTwilio(client),
+        }),
         { client, kind: 'text_back', callId: callRowId }));
       result.textedBack = Boolean(sent);
+    }
+  }
+
+  // 1b. "We got your request" to the caller (off unless automation.request_text)
+  if (client) {
+    const auto = automationFor(client);
+    if (shouldConfirmRequest({
+      enabled: auto.request_text, outcome, leads: leads ?? [], callerPhone, canReply: Boolean(client.twilio_number) && canUseTwilio(client),
+    })) {
+      const sent = await safely('request confirmation', () => sendSMS(callerPhone,
+        render(auto.request_template, templateVars(client, { name: callerName })),
+        { client, kind: 'request_confirm', callId: callRowId }));
+      result.callerConfirmed = Boolean(sent);
     }
   }
 
