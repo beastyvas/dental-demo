@@ -76,7 +76,7 @@ const ASSISTANTS = {
   'demo': {
     id:           '73ce919c-a2f9-420e-bb7f-323a79fdac69',
     promptFile:   'vapi/prompts/demo-agent-prompt.md',
-    firstMessage: 'Hi there! Thanks for calling — I\'m an AI assistant, and this call may be recorded. For this demo, what type of business should I be the receptionist for today?',
+    firstMessage: 'Thanks for calling Copper Ridge, this is Arianna, an AI assistant, and this call may be recorded. What can we help you with today?',
     tools: [
       'office-status-tool',
       'calendar-book-tool',
