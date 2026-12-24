@@ -129,7 +129,7 @@ export async function handleEndOfCall(msg) {
   if (client) {
     const auto = automationFor(client);
     if (shouldConfirmRequest({
-      enabled: auto.request_text, outcome, leads: leads ?? [], callerPhone, canReply: Boolean(client.twilio_number) && canUseTwilio(client),
+      enabled: auto.request_text, outcome, leads: leads ?? [], callerPhone,
     })) {
       const sent = await safely('request confirmation', () => sendSMS(callerPhone,
         render(auto.request_template, templateVars(client, { name: callerName })),

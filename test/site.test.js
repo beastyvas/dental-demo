@@ -160,3 +160,15 @@ test('connecting a domain adds apex + www on Vercel and returns the DNS to set',
   r = await call('domain-connect', { domain: 'not a domain' });
   assert.equal(r.statusCode, 400);
 });
+
+test('dental sites ask for a visit, use the office number and need no contractor license', () => {
+  const dental = { ...CLIENT, business_name: 'Test Dental', trade: 'dental', twilio_number: null,
+    config: { main_phone: '702-555-0143' }, site: { address: '1 Test Road, Las Vegas, NV' } };
+  const html = renderSitePage(dental, { base: 'https://x.com', formAction: '/f' });
+  const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ');
+  assert.ok(!/estimate|day and night|contractor|leak|Where we work|null/i.test(text));
+  assert.match(html, /href="tel:\+17025550143"/);
+  assert.match(html, /Request a visit/);
+  assert.match(html, /1 Test Road/);
+  assert.match(html, /Call 911 now/);
+});

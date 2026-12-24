@@ -75,11 +75,11 @@ test('leads-captured counter counts the right outcomes', () => {
   assert.deepEqual([...LEAD_OUTCOMES].sort(), ['booked', 'emergency', 'lead', 'transferred']);
 });
 
-test('request confirmation goes only to callers with a saved request, from a number that can text', () => {
-  const ok = { enabled: true, outcome: 'lead', leads: [{ id: 1 }], callerPhone: '+17025551234', canReply: true };
+test('request confirmation goes only to callers with a saved request', () => {
+  const ok = { enabled: true, outcome: 'lead', leads: [{ id: 1 }], callerPhone: '+17025551234' };
   assert.equal(shouldConfirmRequest(ok), true);
   assert.equal(shouldConfirmRequest({ ...ok, outcome: 'emergency' }), true);
-  for (const off of [{ enabled: false }, { canReply: false }, { leads: [] }, { callerPhone: null }, { outcome: 'hangup' }]) {
+  for (const off of [{ enabled: false }, { leads: [] }, { callerPhone: null }, { outcome: 'hangup' }]) {
     assert.equal(shouldConfirmRequest({ ...ok, ...off }), false);
   }
 });
