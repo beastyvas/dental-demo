@@ -109,8 +109,10 @@ export async function handleEndOfCall(msg) {
     }));
   }
 
-  // 1. Missed-call text-back to the caller
-  if (client && callerPhone && (outcome === 'hangup' || outcome === 'error')) {
+  // 1. Missed-call text-back to the caller. Not after a demo call WE placed:
+  // a prospect who hangs up shouldn't get a text from the made-up demo company.
+  const demoWePlaced = client?.slug === 'demo' && call.type === 'outboundPhoneCall';
+  if (client && !demoWePlaced && callerPhone && (outcome === 'hangup' || outcome === 'error')) {
     const optedOut = await safely('opt-out check', () => isOptedOut(client.id, callerPhone));
     const recent   = await safely('recent check', () => textedRecently(client.id, callerPhone));
     if (shouldTextBack({ outcome, callerPhone, optedOut: Boolean(optedOut), textedRecently: Boolean(recent) })) {
