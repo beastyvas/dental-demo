@@ -19,6 +19,7 @@ import { sendSMS, isOptedOut, canUseTwilio } from '../../lib/sms.js';
 import { toE164 }              from '../../lib/phone.js';
 import { isOpenAt }            from '../../lib/businessHours.js';
 import { createLead }          from '../../lib/leads.js';
+import { alertAdmin }          from '../../lib/adminAlert.js';
 import { automationFor, render, templateVars } from '../../lib/automation.js';
 import {
   LEAD_OUTCOMES,
@@ -57,11 +58,14 @@ export async function handleEndOfCall(msg) {
   const client      = await getClientByAgentId(call.assistantId ?? msg.assistant?.id);
   const structured  = msg.analysis?.structuredData ?? {};
   const artifact    = msg.artifact ?? {};
-  const callerPhone = toE164(msg.customer?.number ?? call.customer?.number);
+  // Phone systems can forward calls showing the business's own number. That isn't the caller.
+  const ownLines    = [client?.config?.main_phone, client?.config?.vapi_number, client?.twilio_number].map(toE164).filter(Boolean);
+  const shownPhone  = toE164(msg.customer?.number ?? call.customer?.number);
+  const callerPhone = ownLines.includes(shownPhone) ? null : shownPhone;
   const duration    = durationOf(msg);
   const startedAt   = msg.startedAt ?? call.startedAt ?? null;
 
-  const { data: leads = [] } = await supabase.from('waitlist').select('id, notes, patient_name').eq('vapi_call_id', callId);
+  const { data: leads = [] } = await supabase.from('waitlist').select('id, notes, patient_name, phone, preferred_days').eq('vapi_call_id', callId);
 
   const outcome = classifyCall({
     endedReason: msg.endedReason,
@@ -73,6 +77,9 @@ export async function handleEndOfCall(msg) {
   });
 
   const afterHours = client ? !isOpenAt(startedAt ? new Date(startedAt) : new Date(), client.timezone, client.business_hours) : false;
+  // The number they confirmed on the call beats caller ID.
+  const contactPhone = toE164(leads?.[0]?.phone) ?? callerPhone;
+  const bookedRow  = leads?.find((l) => /^BOOKED/i.test(l.notes ?? ''));
   const callerName = structured.caller_name || leads?.[0]?.patient_name || null;
 
   const { data: row } = await supabase.from('calls').upsert([{
@@ -97,11 +104,11 @@ export async function handleEndOfCall(msg) {
   const result = { outcome, textedBack: false, ownerNotified: false };
 
   // 0. Into the lead inbox — the AI already answered, so it counts as responded.
-  if (client && callerPhone && LEAD_OUTCOMES.has(outcome)) {
+  if (client && contactPhone && LEAD_OUTCOMES.has(outcome)) {
     await safely('lead inbox', () => createLead(client, {
       source: 'call',
       name: callerName,
-      phone: callerPhone,
+      phone: contactPhone,
       message: structured.need || msg.analysis?.summary || null,
       status: outcome === 'booked' ? 'booked' : 'contacted',
       first_response_at: startedAt ?? new Date().toISOString(),
@@ -144,19 +151,22 @@ export async function handleEndOfCall(msg) {
   const ownerPhone = client?.owner_phone ?? client?.doctor_phone;
   if (client && ownerPhone && shouldNotifyOwner({ outcome, durationSeconds: duration })) {
     const sent = await safely('owner summary', () => sendSMS(ownerPhone, ownerSummaryText({
-      businessName: client.business_name, trade: client.trade, outcome, callerName, callerPhone,
-      need: structured.need, summary: msg.analysis?.summary, afterHours,
+      businessName: client.business_name, trade: client.trade, outcome, callerName, callerPhone: contactPhone,
+      need: structured.need, when: bookedRow?.preferred_days, summary: msg.analysis?.summary, afterHours,
       textedBack: result.textedBack, dashboardUrl: dashboardUrl(),
     }), { client, kind: 'owner_summary', callId: callRowId, skipOptOutCheck: true }));
     result.ownerNotified = Boolean(sent);
+    if (!sent) {
+      await alertAdmin(`⚠️ ${client.business_name}: the text about a call didn't go through. It's in their dashboard. Outcome: ${outcome}.`, { client });
+    }
   }
 
   // 3. Admin alert when the agent itself broke
   if (outcome === 'error' && process.env.ADMIN_ALERT_PHONE) {
-    await safely('admin alert', () => sendSMS(process.env.ADMIN_ALERT_PHONE,
+    await alertAdmin(
       `⚠️ Vapi call error — ${client?.business_name ?? 'unknown client'}\nReason: ${msg.endedReason}\nCall: ${callId}\nCaller: ${callerPhone ?? 'unknown'}`,
-      // Sent from the client's line when there's no TWILIO_DEFAULT_FROM.
-      { kind: 'admin_alert', skipOptOutCheck: true, from: process.env.TWILIO_DEFAULT_FROM || client?.twilio_number || null }));
+      { client },
+    );
   }
 
   if (callRowId) {
