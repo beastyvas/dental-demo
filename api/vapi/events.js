@@ -24,7 +24,7 @@ import { automationFor, render, templateVars } from '../../lib/automation.js';
 import {
   LEAD_OUTCOMES,
   classifyCall, toolNamesFromArtifact, shouldTextBack, shouldConfirmRequest, shouldNotifyOwner,
-  ownerSummaryText, textBackText,
+  ownerSummaryText, requestedTimes, textBackText,
 } from '../../lib/calls.js';
 
 const dashboardUrl = () =>
@@ -65,7 +65,7 @@ export async function handleEndOfCall(msg) {
   const duration    = durationOf(msg);
   const startedAt   = msg.startedAt ?? call.startedAt ?? null;
 
-  const { data: leads = [] } = await supabase.from('waitlist').select('id, notes, patient_name, phone, preferred_days').eq('vapi_call_id', callId);
+  const { data: leads = [] } = await supabase.from('waitlist').select('id, notes, patient_name, phone, preferred_days, preferred_times').eq('vapi_call_id', callId);
 
   const outcome = classifyCall({
     endedReason: msg.endedReason,
@@ -80,7 +80,9 @@ export async function handleEndOfCall(msg) {
   // The number they confirmed on the call beats caller ID.
   const contactPhone = toE164(leads?.[0]?.phone) ?? callerPhone;
   const bookedRow  = leads?.find((l) => /^BOOKED/i.test(l.notes ?? ''));
-  const callerName = structured.caller_name || leads?.[0]?.patient_name || null;
+  // The saved name can hold the caller's own spelling. The call analysis only knows what was heard.
+  const savedName  = leads?.at(-1)?.patient_name;
+  const callerName = (client?.trade === 'dental' && savedName) || structured.caller_name || leads?.[0]?.patient_name || null;
 
   const { data: row } = await supabase.from('calls').upsert([{
     client_id:        client?.id ?? null,
@@ -152,7 +154,8 @@ export async function handleEndOfCall(msg) {
   if (client && ownerPhone && shouldNotifyOwner({ outcome, durationSeconds: duration })) {
     const sent = await safely('owner summary', () => sendSMS(ownerPhone, ownerSummaryText({
       businessName: client.business_name, trade: client.trade, outcome, callerName, callerPhone: contactPhone,
-      need: structured.need, when: bookedRow?.preferred_days, summary: msg.analysis?.summary, afterHours,
+      need: structured.need, when: bookedRow?.preferred_days,
+      wants: client.trade === 'dental' ? requestedTimes(leads?.at(-1)) : null, summary: msg.analysis?.summary, afterHours,
       textedBack: result.textedBack, dashboardUrl: dashboardUrl(),
     }), { client, kind: 'owner_summary', callId: callRowId, skipOptOutCheck: true }));
     result.ownerNotified = Boolean(sent);

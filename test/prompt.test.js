@@ -52,6 +52,14 @@ test('dental: takes requests, never books, sends medical emergencies to 911 firs
   assert.ok(p.indexOf('911') < p.indexOf('APPOINTMENT REQUESTS'));
 });
 
+test('dental: asks for the last name to be spelled, except on urgent calls', () => {
+  const p = renderPrompt(dentist);
+  assert.match(p, /Could you spell the last name for me\?/);
+  assert.match(p, /Never ask an urgent caller \(section 1 or 2\) to spell anything/);
+  assert.match(p, /put the spelled name in last_name_spelled/);
+  assert.doesNotMatch(p, /within one business day/);
+});
+
 test('dental: reads phone numbers in groups, confirms before alerting, works silently', () => {
   const p = renderPrompt(dentist);
   assert.match(p, /seven zero two, five five five, zero one four three/);

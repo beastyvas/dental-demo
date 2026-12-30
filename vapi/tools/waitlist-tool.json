@@ -8,7 +8,11 @@
       "properties": {
         "patient_name": {
           "type": "string",
-          "description": "Caller's full name as they stated it"
+          "description": "Caller's full name. If they spelled any part of it, use their spelling, not what it sounded like"
+        },
+        "last_name_spelled": {
+          "type": "string",
+          "description": "The last name the caller spelled out, joined into one word, e.g. 'Reyes'. Fill this in every time they spelled it. Leave it out if they didn't."
         },
         "phone": {
           "type": "string",

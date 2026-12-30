@@ -37,6 +37,7 @@ process.env.ADMIN_ALERT_PHONE = '+17025550000';
 process.env.DASHBOARD_URL = 'https://dash.example';
 
 const { default: vapiEvents } = await import('../api/vapi/events.js');
+const { default: waitlist } = await import('../lib/handlers/waitlist.js');
 const { default: twilioHook } = await import('../api/twilio/[event].js');
 
 function res() {
@@ -92,6 +93,55 @@ test('booked call → calls row + owner summary, no text-back', async () => {
   assert.equal(sent[0].from, '+17025559999');
   assert.match(sent[0].body, /JOB BOOKED — Desert Air/);
   assert.equal(db.tables.messages[0].kind, 'owner_summary');
+});
+
+test("dental request: the office's text says when the caller can come in", async () => {
+  db = createFakeDb({ clients: [{ ...CLIENT, trade: 'dental' }], calls: [], messages: [], opt_outs: [], waitlist: [
+    { id: 'w1', vapi_call_id: 'call_1', notes: 'New patient', patient_name: 'Jane Doe', phone: '702-555-1234', preferred_days: 'Any weekday', preferred_times: 'After 2:30 PM' },
+  ] });
+  const r = res();
+  await vapiEvents(report({ analysis: { summary: 'Jane, a new patient, wants a cleaning.', structuredData: { caller_name: 'Jane Doe', need: 'new patient cleaning' } } }), r);
+  assert.equal(r.body.outcome, 'lead');
+  assert.match(sent[0].body, /NEW REQUEST/);
+  assert.match(sent[0].body, /\nWants: Any weekday, After 2:30 PM\n/);
+  assert.doesNotMatch(sent[0].body, /add it to your schedule/);
+});
+
+const saveRequest = async (client, args = {}) => {
+  db = createFakeDb({ clients: [client], waitlist: [] });
+  const r = res();
+  await waitlist({ method: 'POST', headers: { 'x-vapi-secret': 'shh' }, body: { message: {
+    call: { id: 'call_1', assistantId: 'asst_1' },
+    toolCalls: [{ id: 't1', function: { arguments: { patient_name: 'Jane Doe', phone: '702-555-1234', service_needed: 'cleaning', ...args } } }],
+  } } }, r);
+  return r.body.results[0].result;
+};
+
+test('saving a request only promises the call back the business agreed to', async () => {
+  assert.match(await saveRequest({ ...CLIENT, config: { callback_promise: 'during office hours' } }), /call them back during office hours\.$/);
+  assert.match(await saveRequest(CLIENT), /within one business day\.$/);
+  assert.match(await saveRequest(CLIENT, { priority: 'urgent' }), /as soon as possible\.$/);
+});
+
+test('a spelled last name replaces the misheard one, on the dashboard and in the text', async () => {
+  const dental = { ...CLIENT, trade: 'dental' };
+  await saveRequest(dental, { patient_name: 'Nick Pocos Jr.', last_name_spelled: 'V-A-S-Q-U-E-Z', notes: 'New patient' });
+  const row = db.tables.waitlist[0];
+  assert.equal(row.patient_name, 'Nick Vasquez Jr.');
+  assert.equal(row.notes, 'New patient (Name first heard as "Nick Pocos Jr.")');
+
+  db = createFakeDb({ clients: [dental], waitlist: [row], calls: [], messages: [], opt_outs: [] });
+  await vapiEvents(report({ analysis: { summary: 'Wants a cleaning.', structuredData: { caller_name: 'Nick Pocos' } } }), res());
+  assert.match(sent[0].body, /Nick Vasquez Jr\./);
+  assert.doesNotMatch(sent[0].body, /Pocos/);
+});
+
+test('no spelling, or one that matches, leaves the name and notes alone', async () => {
+  for (const args of [{}, { last_name_spelled: 'Doe' }, { last_name_spelled: '' }]) {
+    await saveRequest(CLIENT, { notes: 'New patient', ...args });
+    assert.equal(db.tables.waitlist[0].patient_name, 'Jane Doe');
+    assert.equal(db.tables.waitlist[0].notes, 'New patient');
+  }
 });
 
 test('early hang-up → caller texted back once, owner told', async () => {
